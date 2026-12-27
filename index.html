@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FinTrack</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#eef3f4;--card:#fff;--ink:#10272e;--mute:#5b7078;--line:#cfdcdf;--brand:#0b4f5c;--in:#137a4b;--out:#b3372f}
+@media(prefers-color-scheme:dark){:root{--bg:#0d1b20;--card:#142830;--ink:#e6f0f2;--mute:#93aab1;--line:#2a434c;--brand:#17606e;--in:#58c794;--out:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 'Plus Jakarta Sans',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+main{max-width:640px;margin:auto;padding:16px}
+h2{font-size:16px;margin:28px 0 8px}
+header{background:var(--brand);color:#fff;border-radius:6px 6px 18px 18px;padding:20px}
+header b{display:block;font-size:34px;font-weight:800}
+.panel{background:var(--card);border-radius:10px;padding:4px 14px}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+small{color:var(--mute);display:block}
+.in{color:var(--in)}.out{color:var(--out)}
+input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:10px;width:100%}
+form{display:grid;gap:8px}
+button{cursor:pointer;font-weight:600}
+button.main{background:var(--brand);color:#fff;border:0}
+button.link{width:auto;border:0;background:none;padding:2px 0;color:var(--mute);text-decoration:underline}
+:focus-visible{outline:3px solid #e0a100;outline-offset:2px}
+progress{width:100%;height:8px;accent-color:var(--brand)}
+[hidden]{display:none!important}
+#msg{color:var(--out);min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+<p id="msg" role="alert"></p>
+
+<form id="login" hidden>
+  <h1>FinTrack</h1>
+  <input name="email" type="email" placeholder="Email" autocomplete="username" required>
+  <input name="password" type="password" placeholder="Password" autocomplete="current-password" required>
+  <button class="main">Masuk</button>
+</form>
+
+<div id="app" hidden>
+  <header>Total saldo aktif<b id="total"></b><span id="summary"></span></header>
+
+  <h2>Rekening</h2><div class="panel" id="accounts"></div>
+
+  <h2>Catat transaksi</h2>
+  <form id="add">
+    <select name="type" aria-label="Jenis">
+      <option value="expense">Pengeluaran</option><option value="income">Pemasukan</option><option value="transfer">Transfer</option>
+    </select>
+    <input name="amount" type="number" min="1" step="any" inputmode="decimal" placeholder="Jumlah (Rp)" required>
+    <select name="account_id" aria-label="Rekening asal" required></select>
+    <select name="to_account_id" aria-label="Rekening tujuan" hidden></select>
+    <select name="category_id" aria-label="Kategori"></select>
+    <input name="trx_date" type="date" aria-label="Tanggal" required>
+    <input name="description" maxlength="150" placeholder="Keterangan">
+    <button class="main">Simpan transaksi</button>
+  </form>
+
+  <h2>Bulan</h2>
+  <input id="month" type="month" aria-label="Pilih bulan">
+  <h2>Anggaran</h2><div class="panel" id="budgets"></div>
+  <h2>Transaksi</h2><div class="panel" id="list"></div>
+  <p><button class="link" id="logout">Keluar</button></p>
+</div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>
+// ISI DUA BARIS INI (Supabase > Project Settings > API). Jangan pakai kunci service_role/secret.
+const SUPABASE_URL = 'https://xmlyteitvfcmjbyvclkb.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_GJ2LzQA8uKkGnkvgcb-XlA_FtKzHmAj';
+
+const $ = id => document.getElementById(id);
+const rp = n => new Intl.NumberFormat('id-ID',{style:'currency',currency:'IDR',maximumFractionDigits:0}).format(n);
+const say = t => { $('msg').textContent = t; if (t) scrollTo(0,0); };
+const today = new Date(Date.now() - new Date().getTimezoneOffset()*60000).toISOString().slice(0,10);
+const PLUS = ['income','savings_withdrawal','investment_sell','receivable_receipt','loan_receive'];
+const NAMES = {income:'Pemasukan',expense:'Pengeluaran',transfer:'Transfer',savings_deposit:'Setor tabungan',savings_withdrawal:'Tarik tabungan',investment_buy:'Beli investasi',investment_sell:'Jual investasi',debt_payment:'Bayar utang',receivable_receipt:'Terima piutang',loan_receive:'Terima pinjaman',loan_give:'Beri pinjaman'};
+let db, accounts = [], categories = [];
+const form = $('add'), f = form.elements;
+
+function el(tag, text, cls){ const e = document.createElement(tag); if (text != null) e.textContent = text; if (cls) e.className = cls; return e; }
+function row(title, sub, value, cls){
+  const r = el('div',null,'row'), a = el('div',title), b = el('div',value,cls);
+  if (sub) a.append(el('small',sub));
+  b.style.textAlign = 'right'; r.append(a,b); return r;
+}
+function fill(sel, items){ sel.replaceChildren(...items.map(i => new Option(i.name, i.id))); }
+async function q(query){ const {data,error} = await query; if (error) throw error; return data; }
+
+function options(){
+  const t = f.type.value, active = accounts.filter(a => a.is_active);
+  fill(f.account_id, active); fill(f.to_account_id, active);
+  fill(f.category_id, categories.filter(c => c.kind === t && c.is_active));
+  f.to_account_id.hidden = t !== 'transfer';
+  f.category_id.hidden = t === 'transfer';
+}
+
+async function load(){
+  const month = $('month').value || today.slice(0,7);
+  $('month').value = month;
+  const [y,m] = month.split('-').map(Number);
+  const end = `${month}-${new Date(y,m,0).getDate()}`;
+  const [acc,cat,trx,bud] = await Promise.all([
+    q(db.from('account_balances').select('*').order('id')),
+    q(db.from('categories').select('*').order('name')),
+    q(db.from('transactions').select('*').gte('trx_date',month+'-01').lte('trx_date',end).order('trx_date',{ascending:false}).order('id',{ascending:false})),
+    q(db.from('budgets').select('*').eq('month',m).eq('year',y))
+  ]);
+  accounts = acc; categories = cat;
+  const name = (list,id) => list.find(x => x.id === id)?.name ?? '';
+  const sum = list => list.reduce((s,x) => s + Number(x.amount), 0);
+
+  $('total').textContent = rp(acc.filter(a => a.is_active).reduce((s,a) => s + Number(a.balance), 0));
+  $('summary').textContent = `${month}: masuk ${rp(sum(trx.filter(t => t.type==='income')))}, keluar ${rp(sum(trx.filter(t => t.type==='expense')))}`;
+  $('accounts').replaceChildren(...acc.filter(a => a.is_active).map(a => row(a.name, null, rp(a.balance))));
+
+  $('budgets').replaceChildren(...bud.map(b => {
+    const used = sum(trx.filter(t => t.type==='expense' && t.category_id===b.category_id));
+    const box = el('div'), p = el('progress');
+    p.max = Number(b.amount) || 1; p.value = used;
+    box.append(row(name(cat,b.category_id), null, `${rp(used)} / ${rp(b.amount)}`, used > b.amount ? 'out' : ''), p);
+    return box;
+  }));
+  if (!bud.length) $('budgets').append(el('p','Belum ada anggaran bulan ini.'));
+
+  $('list').replaceChildren(...trx.map(t => {
+    const plus = PLUS.includes(t.type), move = t.type === 'transfer';
+    const r = row(t.description || name(cat,t.category_id) || NAMES[t.type],
+      `${t.trx_date}, ${name(acc,t.account_id)}${move ? ' ke ' + name(acc,t.to_account_id) : ''}`,
+      (move ? '' : plus ? '+' : '−') + rp(t.amount), move ? '' : plus ? 'in' : 'out');
+    // Hanya jenis sederhana yang boleh dihapus, supaya utang dan tabungan tidak jadi tidak cocok.
+    if (['income','expense','transfer'].includes(t.type)) {
+      const del = el('button','Hapus','link');
+      del.onclick = async () => {
+        if (!confirm('Hapus transaksi ini?')) return;
+        try { await q(db.from('transactions').delete().eq('id',t.id)); await load(); options(); }
+        catch(e){ say('Gagal menghapus: ' + e.message); }
+      };
+      r.lastChild.append(el('br'), del);
+    }
+    return r;
+  }));
+  if (!trx.length) $('list').append(el('p','Belum ada transaksi bulan ini.'));
+}
+
+async function show(session){
+  $('login').hidden = !!session; $('app').hidden = !session;
+  if (!session) return;
+  try { await load(); options(); f.trx_date.value ||= today; say(''); }
+  catch(e){ say('Gagal memuat data: ' + e.message); }
+}
+
+f.type.onchange = options;
+$('month').onchange = () => load().catch(e => say('Gagal memuat data: ' + e.message));
+
+form.onsubmit = async ev => {
+  ev.preventDefault();
+  const move = f.type.value === 'transfer', btn = form.querySelector('button');
+  if (move && f.account_id.value === f.to_account_id.value) return say('Pilih rekening tujuan yang berbeda.');
+  btn.disabled = true;
+  try {
+    await q(db.from('transactions').insert({
+      type: f.type.value, amount: f.amount.value, account_id: f.account_id.value,
+      to_account_id: move ? f.to_account_id.value : null,
+      category_id: move ? null : f.category_id.value || null,
+      trx_date: f.trx_date.value, description: f.description.value.trim() || null
+    }));
+    f.amount.value = f.description.value = '';
+    $('month').value = f.trx_date.value.slice(0,7);
+    await load(); options(); say('');
+  } catch(e){ say('Gagal menyimpan: ' + e.message); }
+  btn.disabled = false;
+};
+
+$('login').onsubmit = async ev => {
+  ev.preventDefault();
+  const x = ev.target.elements;
+  const {data,error} = await db.auth.signInWithPassword({email:x.email.value, password:x.password.value});
+  if (error) return say('Gagal masuk: ' + error.message);
+  x.password.value = ''; show(data.session);
+};
+$('logout').onclick = async () => { await db.auth.signOut(); location.reload(); };
+
+if (SUPABASE_URL.includes('XXXX')) say('Isi SUPABASE_URL dan SUPABASE_KEY di file index.html dulu.');
+else if (!window.supabase) say('Library Supabase gagal dimuat. Cek koneksi internet.');
+else { db = supabase.createClient(SUPABASE_URL, SUPABASE_KEY); db.auth.getSession().then(({data}) => show(data.session)); }
+</script>
+</body>
+</html>
