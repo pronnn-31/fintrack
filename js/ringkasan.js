@@ -48,8 +48,8 @@ function ringkasan({ acc, rec, debts, dp, goals, sav, buds, cat, now, isNow, sav
     due.push({ text: 'Belum menabung bulan ini', sub: 'Pemasukan sudah masuk', label: 'Setor', attr: 'data-p="sav"' });
 
   $('due').innerHTML = due.length
-    ? `<h3>${due.length} hal untuk dibereskan</h3>` +
-      due.map((t) => `<div class="row"><div>${esc(t.text)}<small>${esc(t.sub)}</small></div><div><button class="b" ${t.attr}>${t.label}</button>${t.skip ? ` <button class="x" data-skip="${t.skip}">Lewati</button>` : ''}</div></div>`).join('')
+    ? `<h3><i data-lucide="list-checks"></i>${due.length} hal untuk dibereskan</h3>` +
+      due.map((t) => `<div class="row"><div><span class="ic"><i data-lucide="${{ Catat: 'repeat', Bayar: 'calendar-clock', Atur: 'triangle-alert', Setor: 'piggy-bank' }[t.label]}"></i></span>${esc(t.text)}<small>${esc(t.sub)}</small></div><div><button class="b" ${t.attr}>${t.label}</button>${t.skip ? ` <button class="x" data-skip="${t.skip}">Lewati</button>` : ''}</div></div>`).join('')
     : '<small>Tidak ada yang mendesak.</small>';
   $('mbud').innerHTML = buds.length
     ? buds.map((b) => row(nm(cat, b.category_id), Math.round((spent(b) / b.amount) * 100 || 0) + '%', spent(b) > b.amount ? 'out' : '') + bar((spent(b) / b.amount) * 100, spent(b) > b.amount ? 'var(--out)' : 'var(--accent)')).join('')
@@ -72,4 +72,5 @@ function ringkasan({ acc, rec, debts, dp, goals, sav, buds, cat, now, isNow, sav
       if (page) document.querySelector(`nav [data-p="${page}"]`).click();
       else $('fab').click();
     };
+  window.lucide?.createIcons(); // tanpa CDN ikon, aplikasi tetap jalan
 }

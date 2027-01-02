@@ -85,17 +85,17 @@ async function load() {
   const card = (c, t, v, extra) =>
     `<div class="c ${c}"${c === "blue" ? ' data-type="income"' : c === "red" && t.includes("Total") ? ' data-type="expense"' : ""}>${t}<strong>${v}</strong>${extra}</div>`;
   $("cards").innerHTML =
-    card("blue", "👛 Total Pemasukan", rp(now.in), `<small>${diff("in")}</small>` + spark("in", "#3568e8")) +
+    card("blue", "<i data-lucide='arrow-down-left'></i> Total Pemasukan", rp(now.in), `<small>${diff("in")}</small>` + spark("in", "#3568e8")) +
     card(
       "red",
-      "🛒 Total Pengeluaran",
+      "<i data-lucide='arrow-up-right'></i> Total Pengeluaran",
       rp(now.out),
       `<small>${diff("out")}</small>` + spark("out", "#d5303e"),
     ) +
-    card("green", "🐷 Saldo Saat Ini", rp(saldo), "<small>Semua rekening aktif</small>") +
+    card("green", "<i data-lucide='wallet'></i> Saldo Saat Ini", rp(saldo), "<small>Semua rekening aktif</small>") +
     card(
       "purple",
-      "🎯 Target Menabung",
+      "<i data-lucide='target'></i> Target Menabung",
       rp(target),
       bar(pct, "#6b46c1") + `<small>${pct}% terkumpul (${rp(have)})</small>`,
     );

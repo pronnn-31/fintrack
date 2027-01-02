@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <title>My Finance</title>
     <link
-      href="https://fonts.googleapis.com/css2?family=Newsreader:wght@600&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Outfit:wght@600;800&family=Plus+Jakarta+Sans:wght@400;600;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="css/style.css" />
@@ -26,12 +26,12 @@
       <nav>
         <b>FinTrack</b>
         <div id="who"></div>
-        <small>Harian</small><button data-p="dash" class="on">Dashboard</button
-        ><button data-p="trx">Transaksi</button><button data-p="rec">Rutin</button><small>Rencana</small
-        ><button data-p="bud">Budget</button><button data-p="sav">Tabungan</button
-        ><button data-p="debt">Utang & Piutang</button><small>Data</small
-        ><button data-p="acc">Rekening</button><button data-p="rep">Laporan</button
-        ><button data-p="set">Pengaturan</button><small></small><button id="logout">Keluar</button>
+        <small>Harian</small><button data-p="dash" class="on"><i data-lucide="layout-dashboard"></i>Dashboard</button
+        ><button data-p="trx"><i data-lucide="arrow-left-right"></i>Transaksi</button><button data-p="rec"><i data-lucide="repeat"></i>Rutin</button><small>Rencana</small
+        ><button data-p="bud"><i data-lucide="chart-pie"></i>Budget</button><button data-p="sav"><i data-lucide="piggy-bank"></i>Tabungan</button
+        ><button data-p="debt"><i data-lucide="handshake"></i>Utang & Piutang</button><small>Data</small
+        ><button data-p="acc"><i data-lucide="wallet"></i>Rekening</button><button data-p="rep"><i data-lucide="file-chart-column"></i>Laporan</button
+        ><button data-p="set"><i data-lucide="settings"></i>Pengaturan</button><small></small><button id="logout"><i data-lucide="log-out"></i>Keluar</button>
       </nav>
       <main>
         <div class="top">
@@ -42,10 +42,10 @@
 <div id="safe" aria-live="polite">Menghitung saldo…</div>
 <div class="ledger" id="due"></div>
 <div class="split">
-<div class="ledger"><h3>Budget</h3><div id="mbud"></div></div>
-<div class="ledger"><h3>Tabungan</h3><div id="msav"></div></div>
+<div class="ledger"><h3><i data-lucide="chart-pie"></i>Budget</h3><div id="mbud"></div></div>
+<div class="ledger"><h3><i data-lucide="piggy-bank"></i>Tabungan</h3><div id="msav"></div></div>
 </div>
-<div class="ledger"><h3>Transaksi terakhir</h3><div id="recent"></div><button class="x" data-p="trx">Lihat semua</button></div>
+<div class="ledger"><h3><i data-lucide="receipt"></i>Transaksi terakhir</h3><div id="recent"></div><button class="x" data-p="trx">Lihat semua</button></div>
 <button class="b" id="cta">Catat transaksi</button>
 <details class="ledger"><summary>Analisis bulan ini</summary>
           
@@ -80,7 +80,7 @@
               <div id="top"></div>
             </div>
             <div class="c navy">
-              <h3>💡 Analisis Keuangan</h3>
+              <h3><i data-lucide="lightbulb"></i>Analisis Keuangan</h3>
               <div id="insight"></div>
               <button class="b" data-p="sav">Atur Target Menabung</button>
             </div>
@@ -409,6 +409,7 @@
       </main>
     </div>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
     <script src="config.js"></script>
     <script src="js/core.js"></script>
     <script src="js/dashboard.js"></script>
